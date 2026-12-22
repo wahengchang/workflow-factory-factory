@@ -1,0 +1,16 @@
+{
+  "target": "wf-2",
+  "hypothesis": "更早出現操作示範可提高可理解性",
+  "frozen": [
+    "input",
+    "upstream",
+    "spec",
+    "engine"
+  ],
+  "mutable": [
+    "stages/02.md"
+  ],
+  "max_trials": 2,
+  "stop": "任一硬規則失敗或到達預算",
+  "promotion": "通過回歸並獲得偏好支持"
+}

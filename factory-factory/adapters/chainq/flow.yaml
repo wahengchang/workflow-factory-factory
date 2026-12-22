@@ -1,0 +1,5 @@
+# 先把 PROJECT_ID 替換為已建立的專案 ID。在套件根目錄執行。
+steps:
+  status:
+    type: cmd
+    run: 'python3 factory.py status PROJECT_ID'

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "pending"
+      ]
+    },
+    "second_sample_basis": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expected_difference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_or_gap": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "status",
+    "second_sample_basis",
+    "expected_difference",
+    "evidence_or_gap"
+  ],
+  "additionalProperties": false
+}

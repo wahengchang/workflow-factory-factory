@@ -1,0 +1,27 @@
+{
+  "engine": "<<填入內容>>",
+  "strategy": "adopt",
+  "versions": "<<填入內容>>",
+  "evidence": "<<填入內容>>",
+  "modules": [
+    {
+      "id": "<<填入內容>>",
+      "actions": [
+        "<<填入內容>>"
+      ],
+      "input": "<<填入內容>>",
+      "output": "<<填入內容>>",
+      "state": "<<填入內容>>",
+      "limits": "<<填入內容>>"
+    }
+  ],
+  "cases": [
+    {
+      "rule": "<<填入內容>>",
+      "passed": "<<填入內容>>",
+      "failed": "<<填入內容>>",
+      "edge": "<<填入內容>>",
+      "edge_expected": "pass"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "success": "<<填入內容>>",
+  "artifact_suffix": "<<填入內容>>",
+  "hard": [
+    {
+      "id": "<<填入內容>>",
+      "rule": "<<填入內容>>",
+      "how_to_check": "<<填入內容>>"
+    }
+  ],
+  "quality": [
+    {
+      "id": "<<填入內容>>",
+      "criterion": "<<填入內容>>",
+      "poor": "<<填入內容>>",
+      "acceptable": "<<填入內容>>",
+      "excellent": "<<填入內容>>",
+      "basis": "<<填入內容>>",
+      "minimum": 1
+    }
+  ],
+  "trial_topic": "<<填入內容>>",
+  "holdout_topic": "<<填入內容>>",
+  "budget": "<<填入內容>>"
+}

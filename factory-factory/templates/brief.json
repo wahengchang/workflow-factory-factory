@@ -1,0 +1,30 @@
+{
+  "domain": "<<填入內容>>",
+  "goal": "<<填入內容>>",
+  "audience": "<<填入內容>>",
+  "new_input": "<<填入內容>>",
+  "deliverable": "<<填入內容>>",
+  "existing_tools": [
+    "<<填入內容>>"
+  ],
+  "limits": [
+    "<<填入內容>>"
+  ],
+  "sources": [
+    {
+      "ref": "<<填入內容>>",
+      "role": "positive",
+      "observed": "<<填入內容>>"
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "<<填入內容>>",
+      "owner": "MP1",
+      "method": "<<填入內容>>"
+    }
+  ],
+  "assumptions": [
+    "<<填入內容>>"
+  ]
+}

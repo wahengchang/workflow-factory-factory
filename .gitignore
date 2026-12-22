@@ -1,0 +1,15 @@
+.local/
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*
+*.log
+.venv/
+.chain/
+.factory/
+dist/
+work/
+background/
+!factory-factory/background/
+!factory-factory/background/放資料在這裡.md

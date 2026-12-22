@@ -1,0 +1,6 @@
+work/
+background/*
+!background/放資料在這裡.md
+__pycache__/
+.chain/
+.DS_Store

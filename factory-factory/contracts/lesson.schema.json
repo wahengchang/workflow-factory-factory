@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "stage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "correction",
+        "friction",
+        "workaround",
+        "success",
+        "request",
+        "confirmation"
+      ]
+    },
+    "observed": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "result": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "result",
+        "L0",
+        "L1",
+        "L2",
+        "unknown"
+      ]
+    },
+    "next_test": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "stage",
+    "version",
+    "key",
+    "kind",
+    "observed",
+    "decision",
+    "result",
+    "scope",
+    "next_test"
+  ],
+  "additionalProperties": false
+}

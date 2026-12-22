@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "engine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "strategy": {
+      "type": "string",
+      "enum": [
+        "adopt",
+        "extend",
+        "compose",
+        "build"
+      ]
+    },
+    "versions": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "input": {
+            "type": "string",
+            "minLength": 1
+          },
+          "output": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1
+          },
+          "limits": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "actions",
+          "input",
+          "output",
+          "state",
+          "limits"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "passed": {
+            "type": "string",
+            "minLength": 1
+          },
+          "failed": {
+            "type": "string",
+            "minLength": 1
+          },
+          "edge": {
+            "type": "string",
+            "minLength": 1
+          },
+          "edge_expected": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail"
+            ]
+          }
+        },
+        "required": [
+          "rule",
+          "passed",
+          "failed",
+          "edge",
+          "edge_expected"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "engine",
+    "strategy",
+    "versions",
+    "evidence",
+    "modules",
+    "cases"
+  ],
+  "additionalProperties": false
+}

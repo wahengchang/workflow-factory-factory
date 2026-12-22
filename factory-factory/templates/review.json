@@ -1,0 +1,15 @@
+{
+  "judge": "<<填入內容>>",
+  "mode": "agent",
+  "scores": [
+    {
+      "id": "<<填入內容>>",
+      "score": 1,
+      "evidence": "<<填入內容>>"
+    }
+  ],
+  "limitations": [
+    "<<填入內容>>"
+  ],
+  "cost_note": "<<填入內容>>"
+}

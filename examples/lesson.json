@@ -1,0 +1,11 @@
+{
+  "stage": "interview",
+  "version": "1.1.0",
+  "key": "audience-already-specified",
+  "kind": "correction",
+  "observed": "範例。說明第 2 段已列讀者為初學者，訪談第一題仍詢問受眾。",
+  "decision": "將有來源的受眾列為已知，只補問交付類型。",
+  "result": "這一次少問一題，尚未驗證能否跨領域。",
+  "scope": "unknown",
+  "next_test": "換成文章簡報，清楚受眾時應直接引用，若兩段互相矛盾則要再問。"
+}
