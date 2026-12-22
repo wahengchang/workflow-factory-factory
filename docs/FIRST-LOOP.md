@@ -23,7 +23,7 @@ python3 factory.py record video n001
 在 Repo S 根目錄執行，將範例路徑換為實際已授權絕對路徑。版本要填該專案目前使用的套件版本。每個 work/<ID> 登記一個匿名別名，路徑和別名須一對一。
 
 ```bash
-python3 operations/ops.py register video /absolute/path/to/A/factory-factory/work/video 1.1.0
+python3 operations/ops.py register video /absolute/path/to/A/factory-factory/work/video 1.1.1
 python3 operations/ops.py scan
 python3 operations/ops.py list
 ```

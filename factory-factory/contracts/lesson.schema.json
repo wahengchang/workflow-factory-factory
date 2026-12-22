@@ -8,6 +8,7 @@
     },
     "version": {
       "type": "string",
+      "description": "建立草稿時的套件版本。封存 confirmation 時必須與目前安裝版本一致。",
       "minLength": 1
     },
     "key": {

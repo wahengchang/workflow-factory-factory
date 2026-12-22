@@ -25,10 +25,14 @@
 ```bash
 sh operations/release-test.sh
 mkdir -p dist
-python3 operations/release.py pack dist/factory-kit-1.1.0.zip
+python3 operations/release.py pack dist/factory-kit-1.1.1.zip
 ```
 
 Python 3.9+。共用維護工具以 macOS / Linux 為目標，使用標準庫與本機鎖。無須另開 API 或安裝服務。AI 訪談、歸因與創作仍由能讀寫專案的 Agent 負責。測試使用暫存目錄，不會動到已有專案。
+
+## 版本 1.1.1
+
+確認紀錄的版本必須符合目前套件。上游在兩份 VERSION 一致時才能標記發行。掃描會回報異常的筆記目錄，更新計畫也會拒絕指向工作資料、背景素材或連結的路徑。詳見 [發行與復原](docs/RELEASE.md)。
 
 ## 版本 1.1.0
 

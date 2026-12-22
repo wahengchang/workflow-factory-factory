@@ -76,7 +76,10 @@ def collect(alias,config):
     folder=below(p,"learning","notes")
     if not folder.exists():
         return
-    for path in sorted(folder.glob("*.json")):
+    require(folder.is_dir(),"Expected learning/notes directory")
+    for path in sorted(folder.iterdir()):
+        if not path.name.endswith(".json"):
+            continue
         ref=ident(path.stem)
         data=read(below(folder,path.name))
         require(data["kind"] in TAGS and data["stage"] in PHASES and data["ref"]==ref,
@@ -182,6 +185,9 @@ def main():
     proof=below(HOME,"proof",args.proof+".md")
     require(proof.is_file() and proof.read_text(encoding="utf8").strip(),"Missing proof .local/proof/<id>.md")
     release=(ROOT/"VERSION").read_text().strip() if args.target=="released" else None
+    if release is not None:
+        require(re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+",release)
+                and release==(ROOT/"factory-factory/VERSION").read_text().strip(),"Invalid or mismatched release version")
     f["history"].append(dict(at=clock(),to=args.target,proof=args.proof,seen=len(f["evidence"]),release=release,
                               digest=hashlib.sha256(proof.read_bytes()).hexdigest()))
     f["status"]=args.target

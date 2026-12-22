@@ -6,19 +6,31 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE=ROOT/"factory-factory"
 MANIFEST=".factory-manifest.json"
 
+def check_path(n):
+    p=Path(n)
+    if not p.parts or p.is_absolute() or p.as_posix()!=n or ".." in p.parts or "\\" in n:
+        raise ValueError("invalid distribution path")
+    if n in (".gitignore","background/放資料在這裡.md"):
+        return
+    if any(part.startswith(".") or part.casefold() in ("work","background") for part in p.parts):
+        raise ValueError("distribution scope refused")
+
 def listing():
     files=json.loads((ROOT/"operations/distribution.json").read_text(encoding="utf8"))
     if len(set(files))!=len(files):
         raise ValueError("duplicate distribution path")
     for n in files:
-        if Path(n).is_absolute() or '..' in Path(n).parts or n.startswith(("work/","background/")) and n!="background/放資料在這裡.md":
-            raise ValueError("distribution scope refused")
+        check_path(n)
     return files
 
 def checksum(root,n):
-    p=root/n
-    if not p.resolve().is_relative_to(root) or p.is_symlink():
-        raise ValueError("linked file refused")
+    p=root
+    for part in Path(n).parts:
+        p=p/part
+        if p.is_symlink():
+            raise ValueError("linked file refused")
+    if not p.resolve().is_relative_to(root) or (p.exists() and not p.is_file()):
+        raise ValueError("expected regular distribution file")
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
 
 def run():
@@ -48,8 +60,7 @@ def run():
     old=prior["files"]
     out={"from":prior["version"],"to":ver,"changes":{}}
     for n in sorted(set(old)|set(new)):
-        if Path(n).is_absolute() or ".." in Path(n).parts or n.startswith(("work/",".local/")):
-            raise ValueError("invalid manifest entry")
+        check_path(n)
         a,b,c=old.get(n),checksum(target,n),new.get(n)
         if b==c:continue
         if a==c:kind="keep-local"

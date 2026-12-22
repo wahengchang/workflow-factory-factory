@@ -204,6 +204,8 @@ def learn(cmd, ref):
     data=checked(draft,'lesson')
     ident(data['key'])
     need(data['stage'] in STEPS and re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+',data['version']),'invalid stage/version')
+    if data['kind']=='confirmation':
+        need(data['version']==(ROOT/'VERSION').read_text().strip(),'確認版本與目前套件不符，請用目前版本重測並另建紀錄')
     write(final,dict(**data,ref=ref,at=now()))
     draft.unlink()
     print(final)

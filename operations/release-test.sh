@@ -2,4 +2,5 @@
 set -eu
 cd "$(dirname "$0")/.."
 python3 -B tests/maintenance.py
+python3 -B tests/boundaries.py
 python3 -B factory-factory/selftest.py

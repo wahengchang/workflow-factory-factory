@@ -20,3 +20,5 @@
 
 ## 升版後
 當舊問題的適用場景以新版再次出現，確認結果並以同 key、kind=confirmation 記下證據。失敗則用 friction。切勿把「沒人再提」當成改善證據。
+
+保留 note 自動填入的 stage 與 version。封存 confirmation 時若草稿版本與目前套件不符，record 會停止並保留草稿。請用新版重測並建立新 ID，不能直接改寫版本。其他類別仍能保留原版本跨版封存。

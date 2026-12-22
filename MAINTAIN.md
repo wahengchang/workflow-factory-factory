@@ -29,6 +29,8 @@ python3 operations/ops.py move F-實際ID proposed p01
 
 move 只驗證轉移、是否有非空證據檔及新版確認的時間/版本，沒有能力替你判定證據真假。收件與發行以專案本地資料為準，時鐘要一致。新 confirmation 要在 released 之後產生。先核對版本、條件與證據再手動 move verified。已進入 tested 或 released 後出現負面反饋，工具會將候選重新打開。不要在沒有新的現場證據時宣稱問題已解決。
 
+自 1.1.1 起，move released 會先檢查兩份 VERSION 是一致的三段數字。下游 record 也會檢查 confirmation 與目前安裝版本相符。舊版及手動編寫的紀錄仍可能有誤，需核對實際安裝版本與單筆證據。
+
 ## 真正要留下來的改變
 
 - 程式故障 → 回歸測試、最小修正、版本記錄。
