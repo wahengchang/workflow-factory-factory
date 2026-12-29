@@ -1,0 +1,8 @@
+{
+  "type": "if",
+  "test": "{{ steps[\"1.1\"].output }}",
+  "equals": "portrait",
+  "elseEquals": "square",
+  "then": "portrait",
+  "else": "square"
+}

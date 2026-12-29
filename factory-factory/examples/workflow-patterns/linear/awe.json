@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "input": {
+    "topic": "陶藝工作室開放日"
+  },
+  "run": "python3 -B ../demo.py step final",
+  "timeout": 300,
+  "executors": {
+    "draft": "python3 -B ../demo.py step draft",
+    "review": "python3 -B ../demo.py step review"
+  },
+  "steps": {
+    "1.1": {
+      "executor": "draft"
+    },
+    "1.2": {
+      "executor": "review"
+    }
+  }
+}

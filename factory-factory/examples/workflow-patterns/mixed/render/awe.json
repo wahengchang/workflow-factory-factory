@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "input": {
+    "topic": "陶藝工作室開放日",
+    "run_id": ""
+  },
+  "run": "python3 -B ../../demo.py step select",
+  "timeout": 300,
+  "executors": {
+    "portrait": "python3 -B ../../demo.py step portrait",
+    "square": "python3 -B ../../demo.py step square"
+  },
+  "steps": {
+    "2.1.1": {
+      "executor": "portrait"
+    },
+    "2.1.2": {
+      "executor": "square"
+    }
+  }
+}
