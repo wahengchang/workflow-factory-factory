@@ -31,6 +31,8 @@ python3 operations/release.py pack dist/factory-kit-1.2.0.zip
 
 Python 3.9+。共用維護工具以 macOS / Linux 為目標，使用標準庫與本機鎖。無須另開 API 或安裝服務。AI 訪談、歸因與創作仍由能讀寫專案的 Agent 負責。測試使用暫存目錄。AWE 範例的 PNG 檢查需預先安裝 Pillow，發行檢查使用本機測例。
 
+修改 AWE 範例時，依[快速開始](factory-factory/examples/awe/README.md#快速開始)備妥 Chainq 1.0.0，執行 `sh operations/check-awe-examples.sh` 依序驗證發行檢查與兩套樣本的完整離線流程。
+
 ## 版本 1.2.0
 
 新增 [建立自己的流程](factory-factory/examples/awe/README.md) 三個 AWE／Chainq 範本。從合成樣本試跑並行匯整、線性串接，以及透過交付 PR 留言核准的主視覺。

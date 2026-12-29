@@ -21,7 +21,7 @@ python3 -B "$TRIAL" start linear --mock --var topic=社區二手書市集
 
 兩組合成素材在 [samples.json](samples.json)。新題目使用 `--var 'topic=你的題目' --var 'material=你的素材'`。`--mock` 使用本機合成 PNG 與固定示範文字。移除 `--mock` 會用已登入的 Codex CLI。兩個看圖步驟都用 `codex exec --image` 附上場景 PNG。可用 `--mock-image` 保留 Codex，並將 Image API 換成合成 PNG。
 
-真實出圖由同一個 OpenAI Image API 執行器負責。使用當前環境已配置的 `OPENAI_API_KEY`，預設模型為 `gpt-image-2.6-sunburst`。可用 `OPENAI_IMAGE_MODEL` 覆寫。每次請求一張 PNG，尺寸由流程選定。確認這次有使用模型的授權再採真實模式。[Image API 文件](https://developers.openai.com/api/reference/resources/images/methods/generate)
+真實出圖由同一個 OpenAI Image API 執行器負責。使用當前環境已配置的 `OPENAI_API_KEY`，預設模型為 `gpt-image-2.6-sunburst`。可用 `OPENAI_IMAGE_MODEL` 覆寫。每次請求一張 PNG，尺寸由流程選定。開始並行出圖或續跑混合出圖前會先載入 Pillow。若載入失敗，請在啟動試跑的 Python 環境依上方指令安裝或重裝 Pillow，再重試。確認這次有使用模型的授權再採真實模式。[Image API 文件](https://developers.openai.com/api/reference/resources/images/methods/generate)
 
 每次試跑預設寫在套件內的 `work/awe-runs/<run-id>/`，終端會顯示本機路徑。可在子指令前加 `--run-root DIR` 改位置。所有命令使用同一位置來讀回該試跑。從列印的目錄可查看 `<phase>/.awe/runs/`、`<phase>.log` 和交付成果。可用 `chainq show <試跑目錄>/<phase> <step> --prompt` 查看完整交接提示。這些資料、憑證和輸出應留在本機。
 
@@ -87,6 +87,14 @@ python3 -B "$TRIAL" resume "$RUN_ID"
 - [ ] 錯誤編號、其他帳號、其他 PR、額外文字或構圖改版均不觸發出圖。
 - [ ] 重複續跑回傳同一張 PNG。未知結果停住，人工復原後能讀回原圖。
 
-在來源 repo 執行 `sh operations/release-test.sh` 可跑圖片與核准邊界的離線測例。已安裝 Chainq 時可執行 `python3 -B tests/runnable_examples.py` 重跑完整示例矩陣。
+### 維護者驗收
+
+從來源 repo 根目錄執行。先依快速開始備妥 Pillow 與 Chainq 1.0.0。
+
+```sh
+sh operations/check-awe-examples.sh
+```
+
+依序執行 `sh operations/release-test.sh` 和 `python3 -B tests/runnable_examples.py`。任一段失敗時整組指令會以非零狀態結束。第二段使用本機 Chainq 和合成模型／GitHub 替身，涵蓋兩題的三條流程與混合流程的兩種尺寸。可在指令尾端加上新的本機輸出目錄保存矩陣證據。
 
 歷史 [Chainq YAML 狀態橋接](../../adapters/chainq/README.md) 依原入口保留。

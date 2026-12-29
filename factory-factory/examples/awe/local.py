@@ -15,6 +15,19 @@ class TrialError(Exception):
     pass
 
 
+def require_png_decoder():
+    """Check Pillow's PNG support before recording or sending a new request."""
+    try:
+        from PIL import Image, PngImagePlugin
+
+        if not callable(getattr(Image.core, "zip_decoder", None)) or PngImagePlugin.PngImageFile.format != "PNG":
+            raise ImportError("Pillow PNG support unavailable")
+    except (ImportError, OSError, RuntimeError):
+        raise TrialError(
+            "Pillow PNG 解碼器無法載入。請在目前的 Python 環境依範本的 requirements.txt 安裝或重裝 Pillow，再重試"
+        ) from None
+
+
 def save(path, data):
     """Publish a complete file, including when a process stops between writes."""
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temporary:

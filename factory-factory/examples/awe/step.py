@@ -10,7 +10,7 @@ from comparison import mock_text, visual_prompt
 from image_api import ImageError, mock_image, openai_image, verify_png
 from local import (
     SIZES, TrialError, composition, digest, existing_image, lock, read_json,
-    request_binding, save, save_json,
+    request_binding, require_png_decoder, save, save_json,
 )
 
 
@@ -32,6 +32,7 @@ def render(root, step, prompt):
             key = os.environ.get("OPENAI_API_KEY")
             if not state["mock_image"] and not key:
                 raise TrialError("本機沒有 OPENAI_API_KEY")
+            require_png_decoder()
             save(root / "image-input.md", prompt.encode())
             save_json(root / "image-request.json", request_binding(state))
             data = (mock_image(prompt, state["size"]) if state["mock_image"]

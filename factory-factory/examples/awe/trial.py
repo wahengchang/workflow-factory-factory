@@ -14,7 +14,7 @@ from pathlib import Path
 from image_api import ImageError
 from local import (
     DEFAULT_IMAGE_MODEL, SIZES, TrialError, composition, digest, existing_image,
-    lock, read_json, request_binding, save, save_json, verify_png,
+    lock, read_json, request_binding, require_png_decoder, save, save_json, verify_png,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -78,8 +78,11 @@ def approval_for(state):
 
 
 def chainq(command, directory, *args):
+    # AWE's python3 steps should use the environment that ran the launcher preflight.
+    child_path = os.pathsep.join((str(Path(sys.executable).parent), os.environ.get("PATH", os.defpath)))
+    env = {**os.environ, "PATH": child_path}
     return subprocess.run(
-        ["chainq", command, str(directory), *args], capture_output=True, check=False,
+        ["chainq", command, str(directory), *args], env=env, capture_output=True, check=False,
     )
 
 
@@ -151,8 +154,10 @@ def start(args):
     if args.flow != "hybrid" and (args.pr is not None or args.size is not None):
         raise TrialError("--pr 和 --size 只用於混合流程")
     mock_image = args.mock or args.mock_image
-    if args.flow == "parallel" and not mock_image and not os.environ.get("OPENAI_API_KEY"):
-        raise TrialError("本機沒有 OPENAI_API_KEY，可使用 --mock 或 --mock-image")
+    if args.flow == "parallel":
+        if not mock_image and not os.environ.get("OPENAI_API_KEY"):
+            raise TrialError("本機沒有 OPENAI_API_KEY，可使用 --mock 或 --mock-image")
+        require_png_decoder()
     state = {
         **variables, "flow": args.flow, "status": "running",
         "mock_text": args.mock, "mock_image": mock_image,
@@ -203,6 +208,7 @@ def resume(root, state):
     approval = approval_for(state)
     if not state["mock_image"] and not os.environ.get("OPENAI_API_KEY"):
         raise TrialError("已找到核准留言。本機沒有 OPENAI_API_KEY，仍停在出圖前")
+    require_png_decoder()
     state.update(status="approved", approval=approval)
     save_json(root / "trial.json", state)
     run_phase(root, "hybrid-render", {

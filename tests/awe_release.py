@@ -1,6 +1,7 @@
 """Offline release regressions for PNG validation and the PR B image boundary."""
 
 import base64
+import builtins
 import io
 import json
 import os
@@ -50,6 +51,7 @@ class Images(unittest.TestCase):
     def state(self, status):
         return {
             "run_id": "synthetic", "flow": "hybrid", "status": status,
+            "topic": "synthetic topic", "selection": "square",
             "composition_sha256": digest(b"composition\n"), "size": "1024x1024",
             "model": "gpt-image-2.6-sunburst", "mock_image": False,
             "approval": {"composition_sha256": digest(b"composition\n")},
@@ -87,6 +89,80 @@ class Images(unittest.TestCase):
                     "model": "override-model", "prompt": "fixture prompt",
                     "size": "1024x1024", "output_format": "png", "n": 1,
                 })
+
+    def test_missing_or_unloadable_decoder_stops_before_a_paid_request(self):
+        root = self.root
+        (root / "composition.md").write_bytes(b"composition\n")
+        real_import = builtins.__import__
+        for failure in (ModuleNotFoundError, OSError):
+            def broken_pillow(name, *args, **kwargs):
+                if name == "PIL":
+                    raise failure("synthetic decoder import failure")
+                return real_import(name, *args, **kwargs)
+
+            with self.subTest(failure=failure.__name__), (
+                patch.object(builtins, "__import__", side_effect=broken_pillow)
+            ), patch.dict(os.environ, {"OPENAI_API_KEY": "fixture-key"}, clear=True), (
+                patch.object(image_api.urllib.request, "build_opener")
+            ) as transport:
+                args = trial.parser().parse_args(["--run-root", str(root / "starts"), "start", "parallel"])
+                with patch.object(trial, "run_phase") as phase, self.assertRaisesRegex(
+                    TrialError, r"Pillow.*requirements\.txt"
+                ):
+                    trial.start(args)
+                phase.assert_not_called()
+                self.assertFalse(args.run_root.exists())
+
+                pending = self.state("awaiting")
+                save_json(root / "trial.json", pending)
+                with patch.object(trial, "approval_for", return_value=pending["approval"]), (
+                    patch.object(trial, "run_phase")
+                ) as phase, self.assertRaisesRegex(TrialError, r"Pillow.*requirements\.txt"):
+                    trial.resume(root, pending)
+                phase.assert_not_called()
+                self.assertEqual(read_json(root / "trial.json")["status"], "awaiting")
+
+                for flow, branch, size in (
+                    ("parallel", "image", "1024x1024"),
+                    ("hybrid", "square", "1024x1024"),
+                    ("hybrid", "portrait", "1024x1536"),
+                ):
+                    registered = {**self.state("approved"), "flow": flow, "size": size}
+                    save_json(root / "trial.json", registered)
+                    with self.subTest(flow=flow, branch=branch), self.assertRaisesRegex(
+                        TrialError, r"Pillow.*requirements\.txt"
+                    ):
+                        step.render(root, branch, "synthetic prompt")
+                    self.assertEqual(read_json(root / "trial.json"), registered)
+                    for name in ("scene.png", "visual.png", "image-request.json", "image-input.md"):
+                        self.assertFalse((root / name).exists(), name)
+                transport.assert_not_called()
+
+    def test_valid_decoder_posts_once_and_successful_resume_keeps_original(self):
+        root = self.root
+        state = self.state("awaiting")
+        (root / "composition.md").write_bytes(b"composition\n")
+        save_json(root / "trial.json", state)
+
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "fixture-key"}, clear=True), (
+            patch.object(image_api.urllib.request, "build_opener")
+        ) as transport, patch.object(trial, "approval_for", return_value=state["approval"]) as approval, (
+            patch.object(trial, "run_phase", side_effect=lambda *args: step.render(root, "square", "prompt"))
+        ) as phase:
+            post = transport.return_value.open
+            post.return_value = self.transport(self.square)
+            trial.resume(root, state)
+            output = root / "visual.png"
+            original = output.stat().st_mtime_ns
+            self.assertEqual(output.read_bytes(), self.square)
+            self.assertTrue((root / "image-request.json").is_file())
+            self.assertEqual(read_json(root / "trial.json")["status"], "done")
+            trial.resume(root, read_json(root / "trial.json"))
+            self.assertEqual((output.read_bytes(), output.stat().st_mtime_ns), (self.square, original))
+            self.assertEqual(post.call_args.args[0].get_method(), "POST")
+            post.assert_called_once()
+            approval.assert_called_once()
+            phase.assert_called_once()
 
     def test_pr_approval_and_unknown_image_do_not_create_or_replace_artifacts(self):
         root = self.root
