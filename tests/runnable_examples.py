@@ -16,7 +16,8 @@ REPO = Path(__file__).resolve().parents[1]
 KIT = REPO / "factory-factory/examples/awe"
 sys.path.insert(0, str(KIT))
 
-from local import digest, png_dimensions, read_json, request_binding, save_json
+from image_api import digest, png_dimensions
+from local import read_json, request_binding, save_json
 from trial import DELIVERY_BRANCH, REPO as GH_REPO
 
 FAKE_GH = """#!/usr/bin/env python3

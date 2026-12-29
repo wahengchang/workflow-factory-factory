@@ -1,27 +1,18 @@
 """Files shared by the trial runner and the AWE step executor."""
 
-import hashlib
 import json
 import os
-import struct
 import tempfile
-import zlib
 from contextlib import contextmanager
 from pathlib import Path
 
 import fcntl
 
+from image_api import DEFAULT_IMAGE_MODEL, SIZES, digest, verify_png
+
 
 class TrialError(Exception):
     pass
-
-
-SIZES = {"square": "1024x1024", "portrait": "1024x1536"}
-DEFAULT_IMAGE_MODEL = "gpt-image-2.6-sunburst"
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def save(path, data):
@@ -55,39 +46,6 @@ def lock(path):
     with path.open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         yield
-
-
-def png_dimensions(data):
-    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-        raise TrialError("產物必須是完整的 PNG")
-    offset = 8
-    dimensions = None
-    has_pixels = False
-    while offset + 12 <= len(data):
-        length, kind = struct.unpack_from(">I4s", data, offset)
-        end = offset + 8 + length
-        if end + 4 > len(data):
-            break
-        payload = data[offset + 8:end]
-        checksum = struct.unpack_from(">I", data, end)[0]
-        if checksum != zlib.crc32(kind + payload):
-            raise TrialError("PNG 校驗失敗")
-        if offset == 8 and kind == b"IHDR" and length == 13:
-            width, height = struct.unpack_from(">II", payload)
-            dimensions = f"{width}x{height}"
-        if kind == b"IDAT" and payload:
-            has_pixels = True
-        offset = end + 4
-        if kind == b"IEND" and length == 0 and dimensions and has_pixels and offset == len(data):
-            return dimensions
-    raise TrialError("PNG 檔案不完整")
-
-
-def verify_png(data, size):
-    actual = png_dimensions(data)
-    if actual != size:
-        raise TrialError(f"PNG 尺寸為 {actual}，需要 {size}")
-    return digest(data)
 
 
 def composition(root, state):

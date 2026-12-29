@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from image_api import ImageError
 from local import (
     DEFAULT_IMAGE_MODEL, SIZES, TrialError, composition, digest, existing_image,
     lock, read_json, request_binding, save, save_json, verify_png,
@@ -105,8 +106,9 @@ def allocate(parent):
     run_id = uuid.uuid4().hex
     root = parent / run_id
     root.mkdir(parents=True)
-    for filename in ("step.py", "local.py"):
+    for filename in ("step.py", "local.py", "image_api.py", "comparison.py"):
         shutil.copyfile(HERE / filename, root / filename)
+    shutil.copytree(HERE / "fixtures", root / "fixtures")
     return root
 
 
@@ -302,5 +304,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (TrialError, OSError, ValueError) as error:
+    except (TrialError, ImageError, OSError, ValueError) as error:
         sys.exit(str(error))
