@@ -4,8 +4,10 @@ import base64
 import hashlib
 import io
 import json
+import struct
 import urllib.error
 import urllib.request
+import zlib
 from pathlib import Path
 
 
@@ -20,6 +22,27 @@ PNG_END = bytes.fromhex("0000000049454e44ae426082")
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def verify_idat_end(data, width, height):
+    # Pillow may deliver a complete raster before checking the zlib trailer.
+    # Verify that trailer too, with an output bound for a 16-bit RGBA raster.
+    remaining = height * (width * 8 + 8)
+    stream = zlib.decompressobj()
+    offset = 8
+    try:
+        while offset + 12 <= len(data):
+            length, kind = struct.unpack_from(">I4s", data, offset)
+            end = offset + 8 + length
+            if kind == b"IDAT":
+                remaining -= len(stream.decompress(data[offset + 8:end], remaining + 1))
+                if remaining < 0 or stream.unused_data:
+                    raise ImageError("PNG 像素壓縮資料無效")
+            offset = end + 4
+    except zlib.error:
+        raise ImageError("PNG 像素壓縮資料無效") from None
+    if not stream.eof:
+        raise ImageError("PNG 像素壓縮資料已截斷")
 
 
 def png_dimensions(data, expected=None):
@@ -42,6 +65,7 @@ def png_dimensions(data, expected=None):
             image.verify()
         with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
             image.load()
+        verify_idat_end(data, width, height)
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         raise ImageError("PNG 校驗或像素解碼失敗") from None
     return actual
