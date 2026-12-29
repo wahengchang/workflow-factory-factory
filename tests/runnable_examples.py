@@ -206,6 +206,7 @@ def main(evidence):
     invoke("resume", portrait.name, fail="指定 PR")
     no_image(portrait)
     pull["head"]["ref"] = DELIVERY_BRANCH
+    set_comments()
 
     old = start("portrait")
     original = (old / "composition.md").read_bytes()
