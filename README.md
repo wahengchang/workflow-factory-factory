@@ -23,12 +23,13 @@
 ## 快速驗證
 
 ```bash
+python3 -m pip install -r factory-factory/examples/awe/requirements.txt
 sh operations/release-test.sh
 mkdir -p dist
 python3 operations/release.py pack dist/factory-kit-1.2.0.zip
 ```
 
-Python 3.9+。共用維護工具以 macOS / Linux 為目標，使用標準庫與本機鎖。無須另開 API 或安裝服務。AI 訪談、歸因與創作仍由能讀寫專案的 Agent 負責。測試使用暫存目錄，不會動到已有專案。
+Python 3.9+。共用維護工具以 macOS / Linux 為目標，使用標準庫與本機鎖。無須另開 API 或安裝服務。AI 訪談、歸因與創作仍由能讀寫專案的 Agent 負責。測試使用暫存目錄。AWE 範例的 PNG 檢查需預先安裝 Pillow，發行檢查使用本機測例。
 
 ## 版本 1.2.0
 

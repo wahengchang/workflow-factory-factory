@@ -118,6 +118,7 @@ def display(root, state, *outputs):
         print(root / filename)
     if state["status"] == "awaiting":
         target = state["github"]
+        print(f"構圖尺寸 {state['size']}\n構圖 SHA-256 {state['composition_sha256']}")
         print(f"核准帳號 @{target['approver']}\nhttps://github.com/{REPO}/pull/{target['pr']}")
         print(f"/approve-visual {state['run_id']}")
 

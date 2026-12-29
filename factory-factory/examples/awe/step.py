@@ -32,6 +32,7 @@ def render(root, step, prompt):
             key = os.environ.get("OPENAI_API_KEY")
             if not state["mock_image"] and not key:
                 raise TrialError("本機沒有 OPENAI_API_KEY")
+            save(root / "image-input.md", prompt.encode())
             save_json(root / "image-request.json", request_binding(state))
             data = (mock_image(prompt, state["size"]) if state["mock_image"]
                     else openai_image(prompt, state["model"], state["size"], key))

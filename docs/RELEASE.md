@@ -4,7 +4,7 @@
 
 ## 1.2.0 更新
 
-發行清單新增 AWE／Chainq 範本、合成樣本與本機試跑程式。可用 [流程範本](../factory-factory/examples/awe/README.md) 的驗收清單重跑。本機試跑目錄留在發行包之外。
+發行清單新增 AWE／Chainq 範本、合成樣本與本機試跑程式。可用 [流程範本](../factory-factory/examples/awe/README.md) 的驗收清單重跑。本機試跑目錄留在發行包之外。執行檢查前，在所用 Python 環境安裝 `python3 -m pip install -r factory-factory/examples/awe/requirements.txt`。發行檢查包含離線的 PNG 解碼、HTTP 回傳、人工復原與 B 核准邊界測例。
 
 ## 1.1.1 更新
 

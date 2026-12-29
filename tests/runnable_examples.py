@@ -16,7 +16,8 @@ REPO = Path(__file__).resolve().parents[1]
 KIT = REPO / "factory-factory/examples/awe"
 sys.path.insert(0, str(KIT))
 
-from image_api import digest, png_dimensions
+from comparison import visual_prompt
+from image_api import digest, mock_image, png_dimensions
 from local import read_json, request_binding, save_json
 from trial import DELIVERY_BRANCH, REPO as GH_REPO
 
@@ -51,7 +52,7 @@ if "最適合畫面問題" in prompt:
     mode = "visual" if "攝影師" in prompt else "use"
     output = "角色：視覺設計師" if mode == "visual" else "角色：活動企劃"
     evidence = Path(os.environ["FIXTURE_DIRECTORY"]) / f"codex-{mode}.json"
-    evidence.write_text(json.dumps(arguments, ensure_ascii=False))
+    evidence.write_text(json.dumps({"args": arguments, "prompt": prompt}, ensure_ascii=False))
     print(output + "\\n\\n中央色塊清楚，保留上方空間。")
 else:
     assert "--image" not in arguments
@@ -116,44 +117,75 @@ def main(evidence):
             "user": owner, **changes,
         }
 
+    samples = read_json(KIT / "samples.json")
+    pottery, books = samples.keys()
+    paired = {}
+
+    def prompt_file(root, phase, step):
+        runs = root / phase / ".awe" / "runs"
+        filename = "prompt-" + step.replace(".", "-") + "-attempt-1.md"
+        (artifact,) = runs.glob(f"*/artifacts/{filename}")
+        return artifact
+
+    def snapshot(root, phase, steps):
+        case = paired.setdefault(read_json(root / "trial.json")["topic"], {})
+        for label, step in steps.items():
+            path = prompt_file(root, phase, step)
+            case[label] = {"rendered_prompt": path.read_text(), "sha256": digest(path.read_bytes())}
+        return case
+
     set_comments()
     invoke("check-pr", str(number))
-    parallel = invoke("start", "parallel", "--mock")
-    scene = (parallel / "scene.png").read_bytes()
-    assert png_dimensions(scene) == "1024x1024"
-    visuals = read_json(parallel / "visual-attachment.json")
-    uses = read_json(parallel / "use-attachment.json")
-    assert visuals["path"] == uses["path"] == "scene.png"
-    assert visuals["sha256"] == uses["sha256"] == digest(scene)
-    assert visuals["awe_run_id"] == uses["awe_run_id"]
-    assert {visuals["awe_step"], uses["awe_step"]} == {"1.2.1", "1.2.2"}
-    report = (parallel / "review.md").read_text()
-    assert all(item in report for item in ("視覺設計師", "活動企劃", "(scene.png)"))
+    for topic in samples:
+        parallel = invoke("start", "parallel", "--mock", "--var", f"topic={topic}")
+        scene = (parallel / "scene.png").read_bytes()
+        assert png_dimensions(scene) == "1024x1024"
+        visuals = read_json(parallel / "visual-attachment.json")
+        uses = read_json(parallel / "use-attachment.json")
+        assert visuals["path"] == uses["path"] == "scene.png"
+        assert visuals["sha256"] == uses["sha256"] == digest(scene)
+        assert visuals["awe_run_id"] == uses["awe_run_id"]
+        assert {visuals["awe_step"], uses["awe_step"]} == {"1.2.1", "1.2.2"}
+        report = (parallel / "review.md").read_text()
+        assert all(item in report for item in ("視覺設計師", "活動企劃", "(scene.png)"))
+        case = snapshot(parallel, "parallel", {
+            "scene": "1.1", "visual": "1.2.1", "use": "1.2.2", "join": "1.3",
+        })
+        case["scene"].update(size="1024x1024", png_sha256=digest(scene))
+        for branch in ("visual", "use"):
+            case[branch]["attachment_sha256"] = digest(scene)
+        assert (parallel / "image-input.md").read_text() == case["scene"]["rendered_prompt"]
+        assert scene == mock_image(case["scene"]["rendered_prompt"], "1024x1024")
 
-    attached = invoke("start", "parallel", "--mock-image")
-    for mode in ("visual", "use"):
-        args = read_json(evidence / f"codex-{mode}.json")
-        assert args[args.index("--image") + 1] == str(attached / "scene.png")
+        attached = invoke("start", "parallel", "--mock-image", "--var", f"topic={topic}")
+        for mode in ("visual", "use"):
+            trace = read_json(evidence / f"codex-{mode}.json")
+            args = trace["args"]
+            assert args[args.index("--image") + 1] == str(attached / "scene.png")
+            assert trace["prompt"] == case[mode]["rendered_prompt"]
+            save_json(evidence / f"codex-{topic}-{mode}.json", trace)
 
-    linear = invoke("start", "linear", "--mock")
-    draft = show(linear, "1.1", "--raw")
-    review = show(linear, "1.2", "--raw")
-    assert draft in show(linear, "1.2", "--prompt")
-    final_prompt = show(linear, "1.3", "--prompt")
-    assert draft in final_prompt and review in final_prompt
-    assert (linear / "final.md").is_file()
-    books = invoke("start", "linear", "--mock", "--var", "topic=社區二手書市集")
-    book_output = (books / "final.md").read_text()
-    assert "社區二手書市集" in book_output and "不收破損書" in book_output and "陶藝" not in book_output
-
-    def start(size):
-        root = invoke("start", "hybrid", "--mock", "--pr", str(number), "--size", size)
-        assert (root / "composition.md").is_file()
-        no_image(root)
-        return root
+        linear = invoke("start", "linear", "--mock", "--var", f"topic={topic}")
+        draft = show(linear, "1.1", "--raw")
+        review = show(linear, "1.2", "--raw")
+        assert draft in show(linear, "1.2", "--prompt")
+        final_prompt = show(linear, "1.3", "--prompt")
+        assert draft in final_prompt and review in final_prompt
+        output = (linear / "final.md").read_text()
+        assert topic in output and samples[topic] in output
+        snapshot(linear, "linear", {"draft": "1.1", "review": "1.2", "final": "1.3"})
 
     def no_image(root):
         assert not (root / "visual.png").exists() and not (root / "image-request.json").exists()
+        assert not (root / "image-input.md").exists() and not (root / "hybrid-render.log").exists()
+
+    def start(size, topic=pottery):
+        root = invoke("start", "hybrid", "--mock", "--pr", str(number), "--size", size,
+                      "--var", f"topic={topic}")
+        assert (root / "composition.md").is_file()
+        assert read_json(root / "trial.json")["status"] == "awaiting"
+        no_image(root)
+        return root
 
     portrait = start("portrait")
     square = start("square")
@@ -175,20 +207,30 @@ def main(evidence):
     no_image(portrait)
     pull["head"]["ref"] = DELIVERY_BRANCH
 
-    original = (portrait / "composition.md").read_bytes()
-    (portrait / "composition.md").write_bytes(original + "\n改稿".encode())
-    set_comments(comment(portrait))
-    invoke("resume", portrait.name, fail="構圖版本已變更")
-    no_image(portrait)
-    old_portrait = portrait
-    portrait = invoke("revise", portrait.name, str(portrait / "composition.md"))
-    assert portrait != old_portrait
-    invoke("resume", old_portrait.name, fail="此試跑無法續跑")
-    invoke("resume", portrait.name, fail="仍在等待")
+    old = start("portrait")
+    original = (old / "composition.md").read_bytes()
+    (old / "composition.md").write_bytes(original + "\n改稿".encode())
+    set_comments(comment(old))
+    invoke("resume", old.name, fail="構圖版本已變更")
+    no_image(old)
+    revised = invoke("revise", old.name, str(old / "composition.md"))
+    assert revised != old
+    invoke("resume", old.name, fail="此試跑無法續跑")
+    invoke("resume", revised.name, fail="仍在等待")
+    no_image(revised)
 
-    for size, root, selected, unused in (
-        ("1024x1536", portrait, "1.1.1", "1.1.2"), ("1024x1024", square, "1.1.2", "1.1.1"),
+    for choice, root in (
+        ("portrait", portrait), ("square", square),
+        ("portrait", start("portrait", books)), ("square", start("square", books)),
     ):
+        size, selected, unused = (
+            ("1024x1536", "1.1.1", "1.1.2") if choice == "portrait" else ("1024x1024", "1.1.2", "1.1.1")
+        )
+        plan_label, render_label = f"plan_{choice}", f"render_{choice}"
+        case = snapshot(root, "hybrid-plan", {plan_label: "1.1"})
+        composition = (root / "composition.md").read_text()
+        case[plan_label].update(size=size, awaiting_approval=True, png_before_approval=False,
+                                composition_sha256=digest(composition.encode()))
         set_comments(comment(root))
         invoke("resume", root.name)
         png = root / "visual.png"
@@ -200,6 +242,13 @@ def main(evidence):
         saved = read_json(root / "trial.json")
         assert saved["approval"]["composition_sha256"] == digest((root / "composition.md").read_bytes())
         assert saved["visual_sha256"] == previous[0]
+        assert saved["status"] == "done"
+        case = snapshot(root, "hybrid-render", {render_label: selected})
+        actual = (root / "image-input.md").read_text()
+        assert actual == visual_prompt(case[render_label]["rendered_prompt"], composition)
+        assert png.read_bytes() == mock_image(actual, size)
+        case[render_label].update(size=size, complete=True, png_sha256=previous[0],
+                                  image_input=actual, image_input_sha256=digest(actual.encode()))
         set_comments()
         calls = (evidence / "github-get.log").read_bytes()
         invoke("resume", root.name)
@@ -226,6 +275,7 @@ def main(evidence):
     invoke("resume", unknown.name)
     assert (unknown / "visual.png").read_bytes() == recovered.read_bytes()
 
+    save_json(evidence / "comparison.json", paired)
     print("PASS: three Chainq/AWE examples, two sizes, attachment argv, two handoffs, GitHub gate and recovery fixtures")
 
 

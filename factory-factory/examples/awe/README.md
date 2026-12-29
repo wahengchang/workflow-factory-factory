@@ -4,7 +4,7 @@
 2. 依下面的交接表選一種流程。用 `awe.json` 定義輸入和執行器，用編號 Markdown 寫每步的輸入、工作與輸出。用 `FLOW.json` 標出並行與條件分支。
 3. 先模擬試跑，再替換題目。看過每步的提示和產物後，才用真實模型。將素材放在試跑範圍內，讓範本只保留可共享的合成樣本。
 
-本例以 Chainq 操作，AWE 負責順序、分支、提示展開與交接紀錄。Python 啟動器將每次試跑放到獨立目錄，處理 GitHub 核准及本機產物。下文從來源 repo 根目錄執行。使用發行包時，把路徑前綴 `factory-factory/` 換成你的套件路徑。
+本例使用 Chainq 1.0.0 及內附的 AWE 0.1.0，AWE 負責順序、分支、提示展開與交接紀錄。Python 啟動器將每次試跑放到獨立目錄，處理 GitHub 核准及本機產物。下文從來源 repo 根目錄執行。使用發行包時，把路徑前綴 `factory-factory/` 換成你的套件路徑。
 
 ## 快速開始
 
@@ -12,6 +12,7 @@
 
 ```sh
 npm install -g @wahengchang2023/chainq@1.0.0
+python3 -m pip install -r factory-factory/examples/awe/requirements.txt
 TRIAL=factory-factory/examples/awe/trial.py
 python3 -B "$TRIAL" start parallel --mock --var topic=陶藝工作室開放日
 python3 -B "$TRIAL" start linear --mock --var topic=陶藝工作室開放日
@@ -75,7 +76,7 @@ python3 -B "$TRIAL" resume "$RUN_ID"
 
 若需改構圖，把草稿另存成 Markdown，執行 `python3 -B "$TRIAL" revise "$RUN_ID" revised.md`。新版本有新的編號及獨立核准。直接改原構圖會使原編號的續跑失敗。成功後再次 `resume` 會核驗並回傳原圖路徑。
 
-如果付費請求送出後結果不明，保留該試跑的請求登記並查證。再次 `resume` 會停在原請求，已安全寫入的原圖可直接完成登記。若另行找回該請求的原 PNG，執行 `python3 -B "$TRIAL" recover "$RUN_ID" /path/to/recovered.png`，會驗證 PNG 和尺寸後完成。如果找不回原圖，保留原停點，只有經過明確決定才開新試跑並重新核准。
+如果付費請求送出後結果不明，保留該試跑的請求登記並查證。再次 `resume` 會停在原請求，已安全寫入的原圖可直接完成登記。若另行找回該請求的原 PNG，執行 `python3 -B "$TRIAL" recover "$RUN_ID" /path/to/recovered.png`，會核對尺寸、完整壓縮串流及 Pillow 的像素解碼後完成。如果找不回原圖，保留原停點，只有經過明確決定才開新試跑並重新核准。
 
 ## 驗收
 
@@ -85,5 +86,7 @@ python3 -B "$TRIAL" resume "$RUN_ID"
 - [ ] 兩種尺寸皆在核准前沒有 PNG。核准後查 AWE 執行紀錄與 PNG 實際尺寸。
 - [ ] 錯誤編號、其他帳號、其他 PR、額外文字或構圖改版均不觸發出圖。
 - [ ] 重複續跑回傳同一張 PNG。未知結果停住，人工復原後能讀回原圖。
+
+在來源 repo 執行 `sh operations/release-test.sh` 可跑圖片與核准邊界的離線測例。已安裝 Chainq 時可執行 `python3 -B tests/runnable_examples.py` 重跑完整示例矩陣。
 
 歷史 [Chainq YAML 狀態橋接](../../adapters/chainq/README.md) 依原入口保留。
