@@ -8,7 +8,7 @@
 
 ## 給原對話的 Agent
 
-1. 在本檔所在目錄執行 `python3 -B demo.py prepare --mode live --size portrait --var 'topic=陶藝工作室開放日'`。按使用者指定的題目與尺寸換值。方形用 `--size square`，明確要求離線時用 `--mode mock`。準備只執行 AWE 構圖。先確認使用者已授權所用模型。
+1. 在本檔所在目錄執行 `python3 -B demo.py prepare --mode live --size portrait --var 'topic=陶藝工作室開放日'`。按使用者指定的題目與尺寸換值。方形用 `--size square`，明確要求離線時用 `--mode mock`。也可加 `--var 'material=素材'`。準備時會把選定像素尺寸和題目素材交給 AWE 構圖。先確認使用者已授權所用模型。
 2. 直接在原對話逐字展示回傳的 **composition**，另附 **run_id**、尺寸、**version** 及完整的 **expected_reply**。等待提出本次要求的使用者在同一對話、看完此版構圖後，親自貼上該行 `核准 <試跑編號> <構圖版本>`。準備指令、假資料、其他人轉述、引文和本機檔案中的字串均不構成原對話核准。收到修改要求時，將新構圖存為本機 Markdown，執行 `python3 -B demo.py revise <試跑編號> --file <新構圖.md>`，展示新編號和整份修訂，再等待核准。
 3. 收到當事人確切回覆後，將該行原文經 stdin 傳給 `python3 -B demo.py approve <試跑編號> --reply-stdin`。例如使用終端工具的 stdin，或使用單引號引住此固定格式的整行後由 `printf '%s\n'` 傳入。以實際回覆為準。確認回傳 `approved` 後才執行 `python3 -B demo.py resume <試跑編號>`。讀回圖片路徑與構圖檔，確認尺寸，交付構圖與原圖。用 `python3 -B demo.py show <試跑編號>` 回看本機停點。mock 的核准記錄只做合成測例。
 4. 若出圖停在 `submitted`，保留停點並向當事人說明。收到當事人核實為原請求回傳的 PNG 時，用 `python3 -B demo.py recover <試跑編號> --file <已取得的原圖.png>`。復原只檢查並保存原 PNG，尺寸必須符合核准。若 PNG 寫入後進程中斷，`resume` 會驗證已寫入的 PNG 並補完紀錄。若未能找回結果，保留原停點；另一次付費生成須由當事人另行要求，重新準備和核准。

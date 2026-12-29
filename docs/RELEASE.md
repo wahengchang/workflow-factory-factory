@@ -6,6 +6,8 @@
 
 交付三條 AWE 工作流、Chainq 操作指引、合成樣本與原對話核准入口。發行白名單只含範本原始檔。每次試跑的 `.awe/`、構圖、核准與圖片保留在本機。
 
+範本用 Chainq 1.0.0（內附 AWE 0.1.0）。執行發行檢查前，在當前 Python 環境依 `factory-factory/examples/workflow-patterns/requirements.txt` 安裝 Pillow。檢查以固定合成圖測試回傳、解碼及匯入。
+
 ## 1.1.1 更新
 
 封存 confirmation 前會比對草稿與安裝版本。上游 move released 同時檢查兩份 VERSION。若 learning/notes 存在但不是目錄，scan 將該來源列入 errors。plan 拒絕非標準相對路徑、連結、隱藏資料、work 和 background，僅允許白名單中的 .gitignore 與背景說明檔作為例外。若舊版 manifest 有這類項目，請人工比對。manifest 是比對基準，沒有數位簽章，使用前仍需核對來源。

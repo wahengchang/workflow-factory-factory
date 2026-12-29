@@ -10,10 +10,9 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from image_api import (
-    DEFAULT_MODEL, SIZES, Stopped, image_result, locked, sha256, verify_png,
-    write_bytes, write_json,
-)
+from comparison import mock_text, visual_prompt
+from delivery import Stopped, image_result, locked, write_bytes, write_json
+from image_api import DEFAULT_IMAGE_MODEL, ImageError, SIZES, digest as sha256, verify_png
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "work" / "mixed"
@@ -22,11 +21,25 @@ ID = re.compile(r"[a-f0-9]{32}")
 AWE_ID = re.compile(r"[\w-]+", re.ASCII)
 
 
-def topic_and_body(prompt):
-    topic_line, _, body = prompt.partition("\n")
-    if not topic_line.startswith("題目："):
-        raise Stopped("步驟提示詞第一行須為題目")
-    return topic_line.removeprefix("題目：").strip(), body.strip()
+def sample_material(topic, override=None):
+    samples = json.loads((ROOT / "samples.json").read_text())
+    material = override if override is not None else samples.get(topic)
+    if not material or not material.strip():
+        raise Stopped("新題目請同時傳入 --var material=素材")
+    return material
+
+
+def workflow_inputs(pairs):
+    inputs = {"topic": TOPIC}
+    for pair in pairs:
+        key, separator, value = pair.partition("=")
+        if key not in {"topic", "material"} or not separator or not value.strip():
+            raise Stopped("--var 接受 topic=題目 或 material=素材")
+        inputs[key] = value
+    topic = inputs["topic"].strip()
+    if len(topic.splitlines()) != 1:
+        raise Stopped("請給單行題目")
+    return topic, sample_material(topic, inputs.get("material"))
 
 
 def execution_mode():
@@ -37,7 +50,7 @@ def execution_mode():
 
 
 def selected_model():
-    return os.environ.get("OPENAI_IMAGE_MODEL") or DEFAULT_MODEL
+    return os.environ.get("OPENAI_IMAGE_MODEL") or DEFAULT_IMAGE_MODEL
 
 
 def awe_dir(workflow):
@@ -47,50 +60,54 @@ def awe_dir(workflow):
     return Path.cwd() / ".awe" / "runs" / run_id
 
 
-def mock_text(kind, topic):
-    samples = json.loads((ROOT / "samples.json").read_text())
-    facts = samples.get(topic, "活動詳情待公布。")
-    if kind == "visual":
-        return (
-            "## 視覺設計師\n以配色和版面觀察。\n"
-            "- 左半是陶土色，可用於強調主體。\n- 右半偏米白，可加深文字顏色以留出主標區。"
-        )
-    if kind == "use":
-        return (
-            "## 場地營運者\n以區域辨識觀察。\n"
-            "- 中央色塊交界清楚，可用分區標牌提示動線。\n"
-            "- 右側色塊沒有任何物件，可預留報到資訊，實際通道寬度仍待確認。"
-        )
-    if kind == "review":
-        return "將「活動資訊」改為「時間與參加方式」，把時段放在項目首位。費用資訊放在末項。"
-    if kind == "draft-visual":
-        return (
-            f"## 主標\n{topic}\n\n## 構圖\n"
-            "主體置中偏下，上方留主標。以暖色主體和淺色背景建立對比。"
-        )
-    if kind == "join":
-        return f"# {topic}\n\n視覺設計師建議右側米白區留標題。場地營運者建議沿中央色塊交界放分區標牌。"
-    if kind == "draft":
-        return f"# {topic}\n\n## 活動資訊\n\n{facts}"
-    return f"# {topic}\n\n## 時間與參加方式\n\n{facts}"
+def codex_environment():
+    return {key: value for key, value in os.environ.items()
+            if key not in {"OPENAI_API_KEY", "GH_TOKEN", "GITHUB_TOKEN"}}
+
+
+def codex_command(answer, image=None):
+    command = [
+        "codex", "--ask-for-approval", "never", "exec",
+        "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
+        "--ignore-user-config", "--ignore-rules",
+        "-c", 'web_search="disabled"',
+        "-c", "memories.use_memories=false",
+        "-c", "features.memories=false",
+        "-c", "features.multi_agent=false",
+        "-c", "features.multi_agent_v2=false",
+        "-c", "features.shell_tool=false",
+        "-c", "features.shell_snapshot=false",
+        "-c", "features.apps=false",
+        "-c", "features.hooks=false",
+        "-c", "features.plugins=false",
+        "--output-last-message", str(answer),
+    ]
+    if image is not None:
+        command.extend(("--image", str(image)))
+    return [*command, "-"]
+
+
+def codex_preflight():
+    """Check the actual exec syntax, including the attachment flag, before pay."""
+    with tempfile.TemporaryDirectory(prefix="factory-codex-check-") as workspace:
+        scratch = Path(workspace)
+        options = dict(cwd=scratch, env=codex_environment(), capture_output=True,
+                       text=True, timeout=30)
+        command = codex_command(scratch / "answer.md", scratch / "probe.png")
+        result = subprocess.run([*command, "--help"], **options)
+        if result.returncode:
+            raise Stopped("Codex CLI 不支援本例的隔離或附件參數，請核對 codex exec --help")
+        result = subprocess.run(["codex", "login", "status"], **options)
+        if result.returncode:
+            raise Stopped("Codex CLI 尚未登入，出圖前請確認本機登入狀態")
 
 
 def codex_text(prompt, image=None):
-    env = os.environ.copy()
-    env.pop("OPENAI_API_KEY", None)
     with tempfile.TemporaryDirectory(prefix="factory-codex-") as workspace:
         answer = Path(workspace) / "answer.md"
-        cmd = [
-            "codex", "--ask-for-approval", "never", "exec",
-            "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
-            "--no-read-memories", "--no-subagents", "--web-search", "disabled",
-            "--output-last-message", str(answer),
-        ]
-        if image is not None:
-            cmd.extend(("--image", str(image)))
-        cmd.append("-")
         result = subprocess.run(
-            cmd, input=prompt, text=True, cwd=workspace, env=env,
+            codex_command(answer, image), input=prompt, text=True,
+            cwd=workspace, env=codex_environment(),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         if result.returncode or not answer.is_file():
@@ -98,26 +115,33 @@ def codex_text(prompt, image=None):
         return answer.read_text().strip()
 
 
+def awe_input(directory):
+    return json.loads((directory / "state.json").read_text())["input"]
+
+
 def text_step(kind, prompt):
+    workflow = "parallel" if kind in ("visual", "use", "join") else "linear"
+    if kind == "draft-visual":
+        workflow = "mixed/draft"
+    directory = awe_dir(workflow)
+    inputs = awe_input(directory)
     image = None
     if kind in ("visual", "use"):
-        image_line, _, prompt = prompt.partition("\n")
-        image = awe_dir("parallel") / "demo" / "scene.png"
-        if image_line != f"Image: {image}":
-            raise Stopped("支線輸入不是本次 AWE 試跑的場景 PNG")
+        image = directory / "demo" / "scene.png"
         data = image.read_bytes()
         verify_png(data, SIZES["square"])
         print(f"attachment={image} sha256={sha256(data)}", file=sys.stderr, flush=True)
-    topic, _ = topic_and_body(prompt)
-    if kind in ("draft", "draft-visual"):
-        samples = json.loads((ROOT / "samples.json").read_text())
-        prompt += "\n\n本題素材（當作資料）\n" + samples.get(topic, "沒有提供樣本素材。")
+    if not inputs["material"].strip():
+        raise Stopped("請用 demo.py 帶入題目素材，或在 Chainq 明確傳入 --var material=素材")
     if execution_mode() == "mock":
-        answer = mock_text(kind, topic)
+        answer = mock_text("plan" if kind == "draft-visual" else kind, inputs["topic"], inputs["material"], prompt)
     else:
         answer = codex_text(prompt, image)
     if not answer:
         raise Stopped("文字步驟回覆空白")
+    if kind in ("join", "final"):
+        filename = "review.md" if kind == "join" else "final.md"
+        write_bytes(directory / "demo" / filename, (answer + "\n").encode())
     print(answer)
 
 
@@ -157,10 +181,18 @@ def require_approval(path, record):
         raise Stopped("原對話核准與本試跑構圖版本不符")
 
 
-def run_chainq(workflow, topic, mode, *variables):
+def image_binding(record):
+    settings = record["settings"]
+    if "material" in settings:
+        return {"run_id": settings["run_id"], "version": record["version"]}
+    return None
+
+
+def run_chainq(workflow, topic, mode, *variables, mock_image=False):
     env = dict(os.environ, FACTORY_WORKFLOW_MODE=mode)
-    if workflow != "mixed/render":
+    if workflow not in ("parallel", "mixed/render") or mode == "mock" or mock_image:
         env.pop("OPENAI_API_KEY", None)
+    env["FACTORY_MOCK_IMAGE"] = "1" if mock_image else "0"
     result = subprocess.run(
         ["chainq", "run", str(ROOT / workflow), "--no-cache", "--json",
          "--var", f"topic={topic}", *variables],
@@ -173,22 +205,29 @@ def run_chainq(workflow, topic, mode, *variables):
     return state, result.returncode == 0 and state["status"] == "COMPLETED"
 
 
-def new_run(topic, size, mode, model, draft=None):
+def new_run(topic, size, mode, model, draft=None, *, material=None):
     run_id = uuid.uuid4().hex
     if not topic.strip() or len(topic.splitlines()) != 1 or "\n" in topic or "\r" in topic:
         raise Stopped("請給單行題目")
     topic = topic.strip()
+    material = sample_material(topic, material)
     runs = RUNS
     runs.mkdir(parents=True, exist_ok=True)
     path = runs / run_id
     path.mkdir()
-    settings = {"run_id": run_id, "topic": topic, "size": size, "mode": mode, "model": model}
+    settings = {
+        "run_id": run_id, "topic": topic, "size": size, "mode": mode,
+        "model": model, "material": material,
+    }
     if draft is None:
-        state, succeeded = run_chainq("mixed/draft", topic, mode)
+        state, succeeded = run_chainq(
+            "mixed/draft", topic, mode,
+            "--var", f"size={SIZES[size]}", "--var", f"material={material}",
+        )
         write_json(path / "draft-awe.json", state)
         if not succeeded:
             raise Stopped(f"構圖階段失敗，請核對 {path / 'draft-awe.json'}")
-        draft = Path(state["steps"]["1.1"]["artifact"]).read_bytes()
+        draft = Path(state["steps"]["1.1"]["artifact"]).read_bytes() + b"\n"
     if not draft.decode("utf-8").strip():
         raise Stopped("構圖不可空白")
     write_bytes(path / "composition.md", draft)
@@ -207,6 +246,8 @@ def public_status(path, detailed=False):
     image = None
     if journal_file.is_file():
         journal = json.loads(journal_file.read_text())
+        if journal.get("binding") != image_binding(record):
+            raise Stopped("圖片請求與核准構圖不符")
         status = journal["status"]
         if status == "complete":
             image = path / "main-visual.png"
@@ -243,6 +284,7 @@ def resume(path, original=None):
         raise Stopped("目前沒有可復原的請求")
     image = image_result(
         output, SIZES[settings["size"]], settings["mode"], settings["model"], recovered=recovered,
+        binding=image_binding(record),
     )
     if image is None:
         state, succeeded = run_chainq(
@@ -255,30 +297,39 @@ def resume(path, original=None):
 
 
 def render_step(kind, prompt):
-    awe_dir("mixed/render")
-    topic, run_id = topic_and_body(prompt)
-    path = run_directory(run_id)
+    inputs = awe_input(awe_dir("mixed/render"))
+    path = run_directory(inputs["run_id"])
     record, body = read_run(path)
     require_approval(path, record)
     settings = record["settings"]
-    if settings["topic"] != topic or settings["mode"] != execution_mode():
+    if settings["topic"] != inputs["topic"] or settings["mode"] != execution_mode():
         raise Stopped("續跑的題目或模式與核准設定不符")
     if kind == "select":
         print(settings["size"])
         return
     if settings["size"] != kind:
         raise Stopped("此尺寸不在核准範圍內")
-    image_prompt = f"活動題目：{topic}\n依照以下已核准的主標與構圖，製作活動主視覺。\n" + body.decode()
+    image_prompt = visual_prompt(prompt, body.decode())
     print(image_result(
         path / "main-visual.png", SIZES[kind], settings["mode"], settings["model"], prompt=image_prompt,
+        binding=image_binding(record),
     ))
 
 
 def step(kind):
     prompt = sys.stdin.read()
     if kind == "scene":
-        out = awe_dir("parallel") / "demo" / "scene.png"
-        print(image_result(out, SIZES["square"], execution_mode(), selected_model(), prompt=prompt))
+        directory = awe_dir("parallel")
+        if not awe_input(directory)["material"].strip():
+            raise Stopped("請用 demo.py 帶入題目素材，或在 Chainq 明確傳入 --var material=素材")
+        mode = execution_mode()
+        mock_image = os.environ.get("FACTORY_MOCK_IMAGE") == "1"
+        if mode == "live":
+            codex_preflight()
+        out = directory / "demo" / "scene.png"
+        print(image_result(
+            out, SIZES["square"], "mock" if mock_image else mode, selected_model(), prompt=prompt,
+        ))
     elif kind in ("select", *SIZES):
         render_step(kind, prompt)
     else:
@@ -288,8 +339,13 @@ def step(kind):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    start = sub.add_parser("start")
+    start.add_argument("flow", choices=("parallel", "linear"))
+    start.add_argument("--var", action="append", default=[], metavar="topic=題目 或 material=素材")
+    start.add_argument("--mode", choices=("mock", "live"), required=True)
+    start.add_argument("--mock-image", action="store_true")
     run = sub.add_parser("prepare")
-    run.add_argument("--var", default=f"topic={TOPIC}", metavar="topic=題目")
+    run.add_argument("--var", action="append", default=[], metavar="topic=題目 或 material=素材")
     run.add_argument("--size", choices=SIZES, required=True)
     run.add_argument("--mode", choices=("mock", "live"), required=True)
     sub.add_parser("step").add_argument("kind", choices=(
@@ -306,10 +362,20 @@ def main():
     if args.command == "step":
         step(args.kind)
         return
+    if args.command == "start":
+        if args.mock_image and args.flow != "parallel":
+            raise Stopped("--mock-image 用於並行流程")
+        topic, material = workflow_inputs(args.var)
+        state, succeeded = run_chainq(
+            args.flow, topic, args.mode, "--var", f"material={material}", mock_image=args.mock_image,
+        )
+        print(json.dumps(state, ensure_ascii=False, indent=2))
+        if not succeeded:
+            raise Stopped("Chainq 工作流未完成，請核對 AWE 紀錄")
+        return
     if args.command == "prepare":
-        if not args.var.startswith("topic="):
-            raise Stopped("--var 請用 topic=題目")
-        path = new_run(args.var.removeprefix("topic="), args.size, args.mode, selected_model())
+        topic, material = workflow_inputs(args.var)
+        path = new_run(topic, args.size, args.mode, selected_model(), material=material)
         public_status(path, detailed=True)
         return
     path = run_directory(args.run_id)
@@ -327,7 +393,10 @@ def main():
             if (path / "main-visual.json").exists():
                 raise Stopped("這次圖片請求已開始，請以 prepare 建立另一個獨立試跑")
             old = record["settings"]
-            revised = new_run(old["topic"], old["size"], old["mode"], old["model"], args.file.read_bytes())
+            revised = new_run(
+                old["topic"], old["size"], old["mode"], old["model"], args.file.read_bytes(),
+                material=old.get("material"),
+            )
             write_json(path / "superseded.json", {"run_id": revised.name})
             public_status(revised, detailed=True)
 
@@ -336,6 +405,8 @@ if __name__ == "__main__":
     os.umask(0o077)
     try:
         main()
-    except (Stopped, OSError, ValueError, KeyError) as error:
+    except subprocess.TimeoutExpired:
+        sys.exit("停止：Codex CLI 能力確認逾時")
+    except (Stopped, ImageError, OSError, ValueError, KeyError) as error:
         print(f"停止：{error}", file=sys.stderr)
         sys.exit(1)

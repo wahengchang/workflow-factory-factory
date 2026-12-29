@@ -24,7 +24,10 @@
 
 ## 快速驗證
 
+先在 Python 環境安裝範本的 PNG 驗證依賴。
+
 ```bash
+python3 -m pip install -r factory-factory/examples/workflow-patterns/requirements.txt
 sh operations/release-test.sh
 mkdir -p dist
 python3 operations/release.py pack dist/factory-kit-1.2.0.zip

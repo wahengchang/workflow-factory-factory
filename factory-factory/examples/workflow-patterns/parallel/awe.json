@@ -1,12 +1,16 @@
 {
   "version": 2,
   "input": {
-    "topic": "陶藝工作室開放日"
+    "topic": "陶藝工作室開放日",
+    "material": ""
   },
   "run": "python3 -B ../demo.py step join",
   "timeout": 300,
   "executors": {
-    "scene": "python3 -B ../demo.py step scene",
+    "scene": {
+      "run": "python3 -B ../demo.py step scene",
+      "timeout": 540
+    },
     "visual": "python3 -B ../demo.py step visual",
     "use": "python3 -B ../demo.py step use"
   },
