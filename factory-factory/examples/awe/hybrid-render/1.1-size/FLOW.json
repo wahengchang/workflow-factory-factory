@@ -1,0 +1,8 @@
+{
+  "type": "if",
+  "test": "{{ input.selection }}",
+  "equals": "portrait",
+  "elseEquals": "square",
+  "then": "portrait",
+  "else": "square"
+}

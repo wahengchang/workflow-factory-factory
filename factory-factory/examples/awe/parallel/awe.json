@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "input": { "topic": "陶藝工作室開放日", "material": "" },
+  "run": "python3 ../step.py join",
+  "timeout": 300,
+  "executors": {
+    "image": { "run": "python3 ../step.py image", "timeout": 540 },
+    "visual": { "run": "python3 ../step.py visual" },
+    "use": { "run": "python3 ../step.py use" }
+  },
+  "steps": {
+    "1.1": { "executor": "image" },
+    "1.2.1": { "executor": "visual" },
+    "1.2.2": { "executor": "use" }
+  }
+}

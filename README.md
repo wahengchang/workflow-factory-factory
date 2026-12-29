@@ -25,10 +25,14 @@
 ```bash
 sh operations/release-test.sh
 mkdir -p dist
-python3 operations/release.py pack dist/factory-kit-1.1.1.zip
+python3 operations/release.py pack dist/factory-kit-1.2.0.zip
 ```
 
 Python 3.9+。共用維護工具以 macOS / Linux 為目標，使用標準庫與本機鎖。無須另開 API 或安裝服務。AI 訪談、歸因與創作仍由能讀寫專案的 Agent 負責。測試使用暫存目錄，不會動到已有專案。
+
+## 版本 1.2.0
+
+新增 [建立自己的流程](factory-factory/examples/awe/README.md) 三個 AWE／Chainq 範本。從合成樣本試跑並行匯整、線性串接，以及透過交付 PR 留言核准的主視覺。
 
 ## 版本 1.1.1
 

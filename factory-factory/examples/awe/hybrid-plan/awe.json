@@ -1,0 +1,6 @@
+{
+  "version": 2,
+  "input": { "topic": "陶藝工作室開放日", "material": "", "size": "1024x1024" },
+  "run": "python3 ../step.py plan",
+  "timeout": 300
+}
