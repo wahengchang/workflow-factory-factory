@@ -61,6 +61,7 @@ else:
 
 
 def main(evidence):
+    evidence = evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=True)
     bin_dir = evidence / "bin"
     bin_dir.mkdir()
@@ -283,7 +284,7 @@ def main(evidence):
 if __name__ == "__main__":
     os.umask(0o077)
     if len(sys.argv) == 2:
-        main(Path(sys.argv[1]).resolve())
+        main(Path(sys.argv[1]))
     else:
         with tempfile.TemporaryDirectory() as directory:
             main(Path(directory))
