@@ -16,19 +16,32 @@
 
 **要建立新工作流**　讓 AI 讀 docs/FIRST-LOOP.md。從發行包在新專案啟動，不在共用來源裡放每一份私人素材。新專案第一次與人確認需求和品質，驗收後照常生產。使用者只要像平常一樣說「我已經給了受眾，怎麼又問我？」。當前 AI 處理眼前需要，再記錄值得保留的部分，無需另一個角色旁聽。
 
+**要從可執行的範本開始**　用 Chainq 試跑並行匯整、線性串接與原對話核准，依照[建立自己的流程](factory-factory/examples/workflow-patterns/README.md)換題或複製範本。
+
 **要整理建置回饋**　對任何能讀取 Repo S 的 AI 說「讀 MAINTAIN.md，掃描已登記專案。只整理本輪值得改進的問題，指出可能的層級和證據缺口」。本機指令只產生分類候選，不幫你決定哪些一定要改。
 
 **要改進下一版**　說「依 MAINTAIN.md 重現這個問題，先寫一個會失敗的案例，再做最小修正，對其他領域跑回歸，準備下游更新計畫」。修改完成後，等另一個真實建置提供證據。
 
 ## 快速驗證
 
+先在 Python 環境安裝範本的 PNG 驗證依賴。
+
 ```bash
+python3 -m pip install -r factory-factory/examples/workflow-patterns/requirements.txt
 sh operations/release-test.sh
 mkdir -p dist
-python3 operations/release.py pack dist/factory-kit-1.1.1.zip
+python3 operations/release.py pack dist/factory-kit-1.2.1.zip
 ```
 
 Python 3.9+。共用維護工具以 macOS / Linux 為目標，使用標準庫與本機鎖。無須另開 API 或安裝服務。AI 訪談、歸因與創作仍由能讀寫專案的 Agent 負責。測試使用暫存目錄，不會動到已有專案。
+
+## 版本 1.2.1
+
+混合流程接受原對話中的自然語句核准，試跑編號與構圖版本由 Agent 傳給本機程式。
+
+## 版本 1.2.0
+
+新增三條可用 Chainq 與 AWE 單獨試跑的範本。混合範本以原對話核准構圖，出圖請求和原圖保存在本機。
 
 ## 版本 1.1.1
 

@@ -4,3 +4,5 @@ background/*
 __pycache__/
 .chain/
 .DS_Store
+
+.awe/
