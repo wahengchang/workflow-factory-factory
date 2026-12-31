@@ -18,6 +18,8 @@
 
 **要從可執行的範本開始**　用 Chainq 試跑並行匯整、線性串接與原對話核准，依照[建立自己的流程](factory-factory/examples/workflow-patterns/README.md)換題或複製範本。
 
+**要練習節點交接**　用兩個[節點輸入與輸出範例](factory-factory/examples/node-io/README.md)試跑文字、已驗證 JSON 與檔案交接。
+
 **要整理建置回饋**　對任何能讀取 Repo S 的 AI 說「讀 MAINTAIN.md，掃描已登記專案。只整理本輪值得改進的問題，指出可能的層級和證據缺口」。本機指令只產生分類候選，不幫你決定哪些一定要改。
 
 **要改進下一版**　說「依 MAINTAIN.md 重現這個問題，先寫一個會失敗的案例，再做最小修正，對其他領域跑回歸，準備下游更新計畫」。修改完成後，等另一個真實建置提供證據。
@@ -30,10 +32,14 @@
 python3 -m pip install -r factory-factory/examples/workflow-patterns/requirements.txt
 sh operations/release-test.sh
 mkdir -p dist
-python3 operations/release.py pack dist/factory-kit-1.2.1.zip
+python3 operations/release.py pack dist/factory-kit-1.3.0.zip
 ```
 
 Python 3.9+。共用維護工具以 macOS / Linux 為目標，使用標準庫與本機鎖。無須另開 API 或安裝服務。AI 訪談、歸因與創作仍由能讀寫專案的 Agent 負責。測試使用暫存目錄，不會動到已有專案。
+
+## 版本 1.3.0
+
+新增兩個可離線執行的 AWE 節點教學，示範文字、JSON 欄位及本次執行的檔案交接。
 
 ## 版本 1.2.1
 

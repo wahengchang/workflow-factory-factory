@@ -1,4 +1,4 @@
-# 從這裡啟動｜AI Workflow Factory Factory 1.2.1
+# 從這裡啟動｜AI Workflow Factory Factory 1.3.0
 
 依套件根目錄 LEARN.md 處理建置回饋。每次重要修正、繞路或有效的新方法由當前 Agent 隨手記錄，完成本階段前整理，不增加使用者問卷。
 

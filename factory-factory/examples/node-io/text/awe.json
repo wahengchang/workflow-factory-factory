@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "input": {
+    "brief": "現貨有 600 件，另有 400 件預計第 7 週到貨，目前尚未確認收貨。促銷會在第 6 週開始。"
+  },
+  "run": "python3 -B demo.py notice",
+  "executors": {
+    "summarize": "python3 -B demo.py summarize",
+    "decide": "python3 -B demo.py decide"
+  },
+  "steps": {
+    "1.1": {"executor": "summarize"},
+    "1.2": {"executor": "decide"}
+  }
+}
