@@ -169,15 +169,17 @@ def read_run(path):
     return record, body
 
 
-def approval_text(record):
-    return f'核准 {record["settings"]["run_id"]} {record["version"]}'
-
-
 def require_approval(path, record):
     receipt = path / "approval.json"
     if not receipt.exists():
         raise Stopped("等待當事人在原對話核准")
-    if json.loads(receipt.read_text()).get("reply") != approval_text(record):
+    approval = json.loads(receipt.read_text())
+    if "run_id" in approval or "version" in approval:
+        matches = approval.get("run_id") == path.name and approval.get("version") == record["version"]
+    else:
+        # Receipts saved before the conversation stopped requiring a printed token.
+        matches = approval.get("reply") == f'核准 {path.name} {record["version"]}'
+    if not matches:
         raise Stopped("原對話核准與本試跑構圖版本不符")
 
 
@@ -258,19 +260,23 @@ def public_status(path, detailed=False):
         "status": status, "composition_file": str(path / "composition.md"),
     }
     if detailed:
-        answer.update(composition=body.decode(), expected_reply=approval_text(record))
+        answer["composition"] = body.decode()
     if image is not None:
         answer["image"] = str(image)
     print(json.dumps(answer, ensure_ascii=False, indent=2))
 
 
-def approve(path, reply):
+def approve(path, version, reply):
     record, _ = read_run(path)
-    if reply != approval_text(record):
-        raise Stopped("核准文字未精確對應試跑編號與構圖版本")
+    if version != record["version"]:
+        raise Stopped("核准時的構圖版本已變更")
+    if not reply.strip():
+        raise Stopped("請傳入原對話的核准回覆")
     if not (path / "approval.json").exists():
         source = "conversation_fixture" if record["settings"]["mode"] == "mock" else "owner_conversation"
-        write_json(path / "approval.json", {"reply": reply, "source": source})
+        write_json(path / "approval.json", {
+            "run_id": path.name, "version": version, "reply": reply, "source": source,
+        })
     public_status(path)
 
 
@@ -355,6 +361,7 @@ def main():
         action = sub.add_parser(command)
         action.add_argument("run_id")
         if command == "approve":
+            action.add_argument("--version", required=True, help="Agent 展示構圖時讀取的本機版本")
             action.add_argument("--reply-stdin", action="store_true", required=True)
         if command in ("revise", "recover"):
             action.add_argument("--file", required=True, type=Path)
@@ -383,7 +390,7 @@ def main():
         if args.command == "show":
             public_status(path, detailed=True)
         elif args.command == "approve":
-            approve(path, sys.stdin.read().removesuffix("\n"))
+            approve(path, args.version, sys.stdin.read().removesuffix("\n"))
         elif args.command == "resume":
             resume(path)
         elif args.command == "recover":

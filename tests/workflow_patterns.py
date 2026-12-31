@@ -50,11 +50,14 @@ class WorkflowPatterns(unittest.TestCase):
         with patch.object(demo, "run_chainq") as chainq:
             with self.assertRaisesRegex(delivery.Stopped, "等待"):
                 demo.resume(path)
-            with self.assertRaisesRegex(delivery.Stopped, "精確"):
-                demo.approve(path, f"核准 {path.name} wrong")
+            with self.assertRaisesRegex(delivery.Stopped, "版本"):
+                demo.approve(path, "wrong", "這版可以，出圖吧")
             chainq.assert_not_called()
         with contextlib.redirect_stdout(io.StringIO()):
-            demo.approve(path, demo.approval_text(record))
+            demo.approve(path, record["version"], "這版可以，出圖吧")
+        receipt = json.loads((path / "approval.json").read_text())
+        self.assertEqual((receipt["run_id"], receipt["version"]), (path.name, record["version"]))
+        self.assertEqual(receipt["reply"], "這版可以，出圖吧")
         self.assertFalse((path / "main-visual.json").exists())
         self.assertFalse((path / "main-visual.png").exists())
         (path / "composition.md").write_text("# Edited")
@@ -62,6 +65,18 @@ class WorkflowPatterns(unittest.TestCase):
             with self.assertRaisesRegex(delivery.Stopped, "已修改"):
                 demo.resume(path)
             chainq.assert_not_called()
+
+    def test_show_omits_token_and_accepts_legacy_receipt(self):
+        path = demo.new_run(demo.TOPIC, "square", "mock", image_api.DEFAULT_IMAGE_MODEL, b"# Draft")
+        record, _ = demo.read_run(path)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            demo.public_status(path, detailed=True)
+        self.assertNotIn("expected_reply", json.loads(output.getvalue()))
+        delivery.write_json(path / "approval.json", {
+            "reply": f'核准 {path.name} {record["version"]}', "source": "conversation_fixture",
+        })
+        demo.require_approval(path, record)
 
     def test_missing_key_leaves_no_submission(self):
         path = self.root / "image.png"
