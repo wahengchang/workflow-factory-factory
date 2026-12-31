@@ -1,4 +1,4 @@
-# AI Workflow Factory Factory · v1.2.1
+# AI Workflow Factory Factory · v1.3.0
 
 依套件根目錄 LEARN.md 處理建置回饋。每次重要修正、繞路或有效的新方法由當前 Agent 隨手記錄，完成本階段前整理，不增加使用者問卷。
 
@@ -7,6 +7,8 @@
 ## 兩分鐘啟動
 
 想從可執行的範本建立自己的流程時，從[三條 AWE 範本](examples/workflow-patterns/README.md)挑選並行、線性或混合流程。
+
+想練習 AWE 節點之間如何傳值，從[節點輸入與輸出範例](examples/node-io/README.md)試跑文字、JSON 與檔案交接。
 
 1. 在各個專案分別解壓一份。把參考作品、品牌規則、舊工作流、好與不好的案例放到 background/，或直接告訴 Agent 哪些現有目錄可讀。可只有一份背景簡報。新專案請用乾淨 ZIP，勿把其他專案的 work/ 複製過去。
 2. 在有檔案及終端能力的 Agent（例如 Codex CLI 或 OpenCode）開啟該專案。送出以下內容。

@@ -2,6 +2,10 @@
 
 首次發行的共同版本是 1.1.0。兩個 VERSION 分別服務 Repo S 和下游。下次改動時同步修改兩者、提供簡短發行摘要，對每個候選保留回歸結果。原有的 v1.0 ZIP 可繼續獨立使用。
 
+## 1.3.0 更新
+
+發行白名單新增[兩個 AWE 節點輸入與輸出教學](../factory-factory/examples/node-io/README.md)。兩例使用 Chainq 1.0.0 內附的 AWE 0.1.0 和 Python 標準庫，可離線執行。安裝指定版 Chainq 後，執行 `python3 -B tests/node_io.py` 驗證發行包內的兩例。
+
 ## 1.2.1 更新
 
 混合流程接受原對話中的自然語句核准，試跑編號與構圖版本由 Agent 傳給本機程式。
@@ -18,7 +22,7 @@
 
 ## 只把乾淨的建置工具帶到新專案
 
-在 S 執行 `sh operations/release-test.sh`、`mkdir -p dist`、`python3 operations/release.py pack dist/factory-kit-1.2.1.zip`。pack 僅包含白名單檔案並新增 .factory-manifest.json，內容記錄每份檔案的初始指紋。既有同名 ZIP 不覆蓋。使用者樣本、工作、收件匣不進發行。
+在 S 執行 `sh operations/release-test.sh`、`mkdir -p dist`、`python3 operations/release.py pack dist/factory-kit-1.3.0.zip`。pack 僅包含白名單檔案並新增 .factory-manifest.json，內容記錄每份檔案的初始指紋。既有同名 ZIP 不覆蓋。使用者樣本、工作、收件匣不進發行。
 
 ## 已有專案
 

@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "input": {
+    "inventory": {
+      "on_hand": 600,
+      "incoming": 400,
+      "arrival_week": 7,
+      "promo_week": 6,
+      "receipt_confirmed": false
+    }
+  },
+  "run": "python3 -B demo.py plan",
+  "executors": {
+    "inventory": "python3 -B demo.py inventory",
+    "availability": "python3 -B demo.py availability"
+  },
+  "steps": {
+    "1.1": {
+      "executor": "inventory",
+      "formatter": "python3 -B demo.py format",
+      "json": {
+        "type": "object",
+        "required": ["on_hand", "incoming", "arrival_week", "promo_week", "receipt_confirmed"],
+        "properties": {
+          "on_hand": {"type": ["integer", "null"]},
+          "incoming": {"type": "integer"},
+          "arrival_week": {"type": "integer"},
+          "promo_week": {"type": "integer"},
+          "receipt_confirmed": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "1.2": {
+      "executor": "availability",
+      "outputs": [{"name": "availability", "path": "work/availability.csv"}]
+    },
+    "1.3": {
+      "outputs": [{"name": "plan", "path": "work/plan.md"}]
+    }
+  }
+}
