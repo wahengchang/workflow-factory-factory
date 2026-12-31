@@ -6,7 +6,7 @@
 
 ## 兩分鐘啟動
 
-想從可執行的範本建立自己的流程時，從[三條 AWE 範本](examples/workflow-patterns/README.md)挑選並行、線性或混合流程。
+想從可執行的範本建立自己的流程時，從[三條 AWE 範本](examples/workflow-patterns/README.md)挑選並行、線性或混合流程。 也可直接試跑[從給定來源產出 Markdown 文章](examples/source-grounded-article/README.md)。
 
 1. 在各個專案分別解壓一份。把參考作品、品牌規則、舊工作流、好與不好的案例放到 background/，或直接告訴 Agent 哪些現有目錄可讀。可只有一份背景簡報。新專案請用乾淨 ZIP，勿把其他專案的 work/ 複製過去。
 2. 在有檔案及終端能力的 Agent（例如 Codex CLI 或 OpenCode）開啟該專案。送出以下內容。
